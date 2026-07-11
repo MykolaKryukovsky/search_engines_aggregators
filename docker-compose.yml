@@ -1,0 +1,113 @@
+version: "3.8"
+
+x-logging-config: &default-logging
+  options:
+    max-size: "10m"
+    max-file: "3"
+  driver: "json-file"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: devhub_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    logging: *default-logging
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: devhub_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    logging: *default-logging
+    volumes:
+      - redis_data:/data
+
+  elasticsearch:
+    build:
+      context: .
+      dockerfile: Dockerfile.elasticsearch
+    container_name: devhub_elasticsearch
+    restart: always
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - cluster.routing.allocation.disk.threshold_enabled=false
+    ports:
+      - "9200:9200"
+    logging: *default-logging
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    # 🚀 Ми прибрали блок healthcheck, щоб він не блокував Windows-контейнери
+
+  web:
+    build: .
+    container_name: devhub_django
+    restart: always
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    logging: *default-logging
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_started # 🚀 Django стартує одразу за запуском ES
+      redis:
+        condition: service_started
+
+  celery_worker:
+    build: .
+    container_name: devhub_celery_worker
+    restart: always
+    command: celery -A config worker --loglevel=info
+    volumes:
+      - .:/app
+    logging: *default-logging
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_started
+      db:
+        condition: service_healthy
+
+  celery_beat:
+    build: .
+    container_name: devhub_celery_beat
+    restart: always
+    command: celery -A config beat --loglevel=info
+    volumes:
+      - .:/app
+    logging: *default-logging
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_started
+
+volumes:
+  postgres_data:
+    name: devhub_postgres_volume
+  redis_data:
+    name: devhub_redis_volume
+  es_data:
+    name: devhub_elasticsearch_volume

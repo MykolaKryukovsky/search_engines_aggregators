@@ -1,51 +1,74 @@
+# ====================================================================
+# СИСТЕМНЫЕ ФАЙЛЫ И РЕДАКТОРЫ КОДА
+# ====================================================================
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 *.swp
 *.log
+.pnpm-debug.log*
 
+# ====================================================================
+# DJANGO / PYTHON (Бэкенд)
+# ====================================================================
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
 .coverage
 htmlcov/
+.pylintdash/
 
 .venv/
 venv/
 env/
 ENV/
 
-.env
-*.env
-db.sqlite3
+*.sqlite3
 
+# ИСПРАВЛЕНО: Убрали жесткую привязку к несуществующей папке /backend/
 media/
 staticfiles/
+config/settings/local.py
 
+# ====================================================================
+# REACT / NODE.JS (Фронтенд)
+# ====================================================================
+# ИСПРАВЛЕНО: Правила будут работать независимо от того, лежит ли фронтенд в подпапке или в корне
 node_modules/
-/frontend/node_modules/
-dist/
 build/
-/frontend/build/
-.pnp
-.pnp.js
+dist/
+.next/
 
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+.pnpm-debug.log*
+
+# ====================================================================
+# GRAPHQL / APOLLO
+# ====================================================================
+.apollo-cache/
+.relay-compiler/
+# ИСПРАВЛЕНО: Исправлена опечатка в слове graphql
+**/src/graphql/__generated__/
+
+# ====================================================================
+# DOCKER / ELASTICSEARCH / REDIS (Инфраструктура)
+# ====================================================================
+.es_data/
+.postgres_data/
+.redis_data/
+elasticsearch/data/
+elasticsearch/logs/
+
+# ====================================================================
+# СЕКРЕТЫ И КОНФИГУРАЦИЯ (КРИТИЧЕСКИ ВАЖНО!)
+# ====================================================================
+.env
+*.env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
-
-schema.graphql
-!schema.graphql.example
-
-.apollo-cache/
-.relay-compiler/
-
-elasticsearch/data/
-elasticsearch/logs/
-.es_data/

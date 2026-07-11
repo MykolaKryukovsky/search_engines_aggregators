@@ -1,0 +1,10 @@
+FROM elasticsearch:8.15.0
+
+# Переключаємося на root для встановлення компонентів
+USER root
+
+# Інсталюємо плагін української морфології на етапі збірки образу
+RUN elasticsearch-plugin install --batch analysis-ukrainian
+
+# Повертаємо безпечного стандартного користувача
+USER elasticsearch
